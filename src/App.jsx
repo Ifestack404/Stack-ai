@@ -10,6 +10,7 @@ const BUSINESSES = {
     label: '🍽️ Restaurant',
     name: 'Mama T Kitchen',
     botName: 'Tola',
+    accent: '#ff7a1a',
     greeting: "Hi! I'm Tola from Mama T Kitchen 👋 Ask me about our menu, prices, delivery or opening hours.",
     suggestions: ['Show me the menu', 'Do you deliver?', 'Opening hours?', 'Book a table'],
     faqs: [
@@ -25,6 +26,7 @@ const BUSINESSES = {
     label: '💇 Salon & Spa',
     name: 'Glow Studio',
     botName: 'Glow',
+    accent: '#e75480',
     greeting: "Hello beautiful! I'm Glow from Glow Studio ✨ Ask me about services, prices or booking an appointment.",
     suggestions: ['Price list', 'Book appointment', 'Do you do braids?', 'Opening hours?'],
     faqs: [
@@ -40,6 +42,7 @@ const BUSINESSES = {
     label: '🛍️ Online Store',
     name: 'ShopNaija Store',
     botName: 'Shoppy',
+    accent: '#0e9594',
     greeting: "Welcome to ShopNaija! I'm Shoppy 🛍️ Ask me about products, prices, delivery or returns.",
     suggestions: ['What do you sell?', 'Delivery to Abuja?', 'Return policy?', 'How do I pay?'],
     faqs: [
@@ -75,6 +78,7 @@ function ChatDemo() {
   const [industry, setIndustry] = useState('restaurant')
   const business = BUSINESSES[industry]
   const [messages, setMessages] = useState([{ from: 'bot', text: BUSINESSES.restaurant.greeting }])
+  const now = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const [lead, setLead] = useState(null)
@@ -87,25 +91,25 @@ function ChatDemo() {
   const switchIndustry = (key) => {
     setIndustry(key)
     setLead(null)
-    setMessages([{ from: 'bot', text: BUSINESSES[key].greeting }])
+    setMessages([{ from: 'bot', text: BUSINESSES[key].greeting, time: now() }])
   }
 
   const send = (raw) => {
     const text = (raw ?? input).trim()
     if (!text || typing) return
     setInput('')
-    setMessages((prev) => [...prev, { from: 'user', text }])
+    setMessages((prev) => [...prev, { from: 'user', text, time: now() }])
     setTyping(true)
     const reply = answerFor(business, text)
     window.setTimeout(() => {
       setTyping(false)
-      setMessages((prev) => [...prev, { from: 'bot', text: reply }])
+      setMessages((prev) => [...prev, { from: 'bot', text: reply, time: now(), card: /book|order|appointment|table/i.test(text) ? 'confirm' : null }])
       // Lead capture moment: after a buying-intent answer, ask for contact.
       if (/book|order|price|deliver|appointment/i.test(text) && !lead) {
         window.setTimeout(() => {
           setMessages((prev) => [
             ...prev,
-            { from: 'bot', text: 'Want me to save your details so the team can follow up? Drop your name and phone number below 👇' },
+            { from: 'bot', text: 'Want me to save your details so the team can follow up? Drop your name and phone number below 👇', time: now() },
           ])
           setLead('asking')
         }, 700)
@@ -114,7 +118,7 @@ function ChatDemo() {
   }
 
   return (
-    <div className="demo">
+    <div className="demo" style={{ '--vertical-accent': business.accent }}>
       <div className="demo__switch" role="tablist" aria-label="Choose a demo business">
         {Object.entries(BUSINESSES).map(([key, item]) => (
           <button
@@ -132,11 +136,13 @@ function ChatDemo() {
 
       <div className="phone">
         <div className="phone__header">
-          <span className="phone__avatar">{business.botName[0]}</span>
+          <span className="phone__back" aria-hidden="true">‹</span>
+          <span className="phone__avatar">{business.botName[0]}<i className="dot" /></span>
           <div>
             <strong>{business.name}</strong>
-            <small><i className="dot" /> {business.botName} · AI assistant · replies instantly</small>
+            <small>{typing ? 'typing…' : 'Online · replies instantly'}</small>
           </div>
+          <span className="phone__icons" aria-hidden="true">📞 ⋮</span>
         </div>
 
         <div className="phone__messages" ref={scrollRef}>
@@ -145,6 +151,15 @@ function ChatDemo() {
               {message.text.split('\n').map((line, j) => (
                 <span key={j}>{line}{j < message.text.split('\n').length - 1 && <br />}</span>
               ))}
+              {message.card === 'confirm' && (
+                <span className="bubble__card">
+                  <strong>✓ Request received</strong>
+                  <small>{business.name} will confirm shortly</small>
+                </span>
+              )}
+              <span className="bubble__meta">
+                {message.time} {message.from === 'user' && <em>✓✓ Seen</em>}
+              </span>
             </div>
           ))}
           {typing && (
@@ -179,6 +194,8 @@ function ChatDemo() {
         </form>
       </div>
 
+      <div className="float-card float-card--a" aria-hidden="true">⭐⭐⭐⭐⭐<strong>“Replied in 8 seconds”</strong><small>Happy customer</small></div>
+      <div className="float-card float-card--b" aria-hidden="true">🎯<strong>New lead captured</strong><small>Name + phone saved</small></div>
       <a className="demo__whatsapp" href={WHATSAPP} target="_blank" rel="noopener noreferrer">
         💬 Human handoff: continue on WhatsApp
       </a>
@@ -202,7 +219,7 @@ export default function App() {
       <section className="hero">
         <div className="hero__copy">
           <p className="eyebrow">AI chatbot for businesses · Demo by IFE STACK</p>
-          <h1>Your customers get answers <span>instantly</span> — even at 2am.</h1>
+          <h1>Your front desk, answering in <em>seconds</em> — even at 11pm.</h1>
           <p className="hero__lead">
             StackChat answers price, delivery and booking questions on your website or
             WhatsApp, captures the customer's details, and hands over to a human when
@@ -248,6 +265,15 @@ export default function App() {
         </div>
       </section>
 
+      <section className="how">
+        <h2>Live in three steps</h2>
+        <ol>
+          <li><span>01</span><strong>Connect</strong><p>We plug StackChat into your website, WhatsApp or Instagram.</p></li>
+          <li><span>02</span><strong>Train</strong><p>It learns your menu, services, prices, hours and policies.</p></li>
+          <li><span>03</span><strong>Go live</strong><p>Customers get instant answers. You get leads and bookings.</p></li>
+        </ol>
+      </section>
+
       <section className="cta">
         <h2>Want this answering your customers?</h2>
         <p>Tell IFE STACK about your business and get a clear quote within 24 hours.</p>
@@ -259,6 +285,10 @@ export default function App() {
         </div>
       </section>
 
+      <div className="mobile-cta">
+        <a href={PORTFOLIO} className="btn">Start a Project</a>
+        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="btn btn--outline">WhatsApp</a>
+      </div>
       <footer>
         StackChat AI — concept demo built by{' '}
         <a href="https://ifeoluwaportfolio-ten.vercel.app/" target="_blank" rel="noopener noreferrer">
